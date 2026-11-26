@@ -298,6 +298,14 @@ final class TDSChannelHandler: ChannelDuplexHandler {
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
         switch event {
         case TLSUserEvent.handshakeCompleted:
+            // Only the TLS handshake itself is wrapped in PRELOGIN packets.
+            // Afterwards TLS records flow unwrapped; otherwise the encrypted
+            // LOGIN7 went out as a PRELOGIN packet and the server closed the
+            // connection (NIOSSLError.uncleanShutdown).
+            if let preloginTLSHandler = self.preloginTLSHandler {
+                _ = context.pipeline.syncOperations.removeHandler(preloginTLSHandler)
+                self.preloginTLSHandler = nil
+            }
             self.run(self.state.tlsEstablished(), with: context)
         default:
             context.fireUserInboundEventTriggered(event)
