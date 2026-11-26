@@ -137,7 +137,9 @@ public final class TDSClient: Sendable, Service {
                 "Trying to lease connection from `TDSClient`, but `TDSClient.run()` hasn't been called yet."
             )
         }
-        return try await self.pool.leaseConnection()
+        // postgres-nio 1.3x returns a ConnectionLease instead of the connection.
+        // The connection is still returned via releaseConnection (see withConnection).
+        return try await self.pool.leaseConnection().connection
     }
 
     /// Returns the default `EventLoopGroup` singleton, automatically selecting the best for the platform.
